@@ -207,7 +207,10 @@ html:not(.js) .scrub .w { opacity: 1; }
   .story-stage { display: none; }
   .chapter { min-height: 0; justify-content: flex-start; }
   .js .chapter > :not(.chapter-phone) { opacity: 1; }
-  .chapter-phone { display: block; width: min(72vw, 340px); align-self: center; margin-top: 36px; }
+  .chapter-phone { display: block; width: min(72vw, 340px); align-self: center; margin-top: 36px; --turn: 2.5deg; }
+  .chapter:nth-of-type(odd) .chapter-phone { --turn: -2.5deg; }
+  .js .chapter-phone.reveal { opacity: 0; transform: translateY(70px) scale(.86) rotate(calc(var(--turn) * 3)); }
+  .js .chapter-phone.reveal.in { opacity: 1; transform: rotate(var(--turn)); }
 }
 .more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: clamp(60px, 8vw, 110px); }
 .more article { padding: clamp(24px, 3vw, 40px); border-radius: 28px; background: var(--card); border: 1px solid var(--line); }
@@ -233,6 +236,14 @@ html:not(.js) .scrub .w { opacity: 1; }
 .wrapped.is-pinned .head { margin-bottom: 8px; }
 .wrapped.is-pinned h2 { font-size: clamp(2.2rem, 7svh, 5rem); }
 .wrapped.is-pinned .lead { margin-top: 8px; }
+@media (max-width: 899px) {
+  .wrapped.is-pinned h2 { font-size: clamp(2rem, 6svh, 3.4rem); }
+  .wrapped.is-pinned .lead { font-size: 15px; }
+  .wrapped.is-pinned .wrapped-track li { width: calc(min(42svh, 460px) * .486); }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .wrapped.is-pinned .lead { display: none; }
+}
 
 /* every tappable screenshot */
 .shot-btn { cursor: zoom-in; transition: transform .45s var(--ease), box-shadow .45s; }
@@ -289,7 +300,9 @@ html:not(.js) .scrub .w { opacity: 1; }
 .drift.is-moving li:last-child { margin-right: clamp(16px, 2.4vw, 34px); }
 .drift.is-moving ul { gap: 0; }
 .drift.is-moving li { margin-right: clamp(16px, 2.4vw, 34px); }
-.drift.is-moving:hover ul, .drift.is-moving:focus-within ul { animation-play-state: paused; }
+/* a tap leaves hover and focus behind on phones, so only a real pointer or the keyboard stops a row */
+@media (hover: hover) { .drift.is-moving:hover ul { animation-play-state: paused; } }
+.drift.is-moving:has(:focus-visible) ul { animation-play-state: paused; }
 @keyframes drift { to { transform: translateX(-50%); } }
 @media (max-width: 899px) { .drift { scroll-snap-type: x mandatory; } .drift li { scroll-snap-align: center; width: min(64vw, 260px); } }
 
@@ -308,7 +321,7 @@ dialog.viewer::backdrop { background: rgb(8 7 11 / .9); }
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .tile { position: relative; grid-column: span 4; display: flex; flex-direction: column; gap: 14px; padding: clamp(24px, 3vw, 36px); border-radius: 30px; background: var(--card); border: 1px solid var(--line); overflow: hidden; isolation: isolate; }
 .tile::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .4s; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(255 98 36 / .2), transparent 62%); }
-.tile:hover::before { opacity: 1; }
+.tile:hover::before, .tile.is-lit::before { opacity: 1; }
 .tile p { margin: 0; color: var(--muted); }
 .tile-7 { grid-column: span 7; } .tile-5 { grid-column: span 5; } .tile-12 { grid-column: 1 / -1; }
 .eq { display: flex; align-items: flex-end; gap: 6px; height: 110px; margin-top: auto; }

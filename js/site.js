@@ -34,6 +34,7 @@
       if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
     });
   }, { rootMargin: '0px 0px -8% 0px' });
+  $$('.chapter-phone').forEach((el) => el.classList.add('reveal'));
   $$('.reveal').forEach((el) => seen.observe(el));
 
   /* ---------- pictures that move sideways or swap in place are fetched before they are needed ---------- */
@@ -105,7 +106,7 @@
   let distance = 0;
   const measure = () => {
     if (!wrapped) return;
-    const pin = innerWidth >= 900 && innerHeight >= 600 && !reduced.matches;
+    const pin = innerHeight >= 560 && !reduced.matches;
     wrapped.classList.toggle('is-pinned', pin);
     wrapped.style.height = '';
     wTrack.style.setProperty('--x', '0px');
@@ -224,6 +225,7 @@
     lastY = scrollY;
     if (!still) {
       if (heroShown) wave(t);
+      if (heroShown && stage && !fine.matches) stage.style.setProperty('--mx', (Math.sin(t * .0007) * .7).toFixed(3));
       marquees.forEach((m) => {
         const one = m.list.offsetWidth;
         if (!one) return;
@@ -278,10 +280,10 @@
     b.closest('.styles').style.setProperty('--glow', b.dataset.glow);
   }));
 
-  /* ---------- screenshot rows drift on wide screens with a mouse ---------- */
+  /* ---------- screenshot rows drift ---------- */
   const drifts = $$('.drift');
   const setDrift = () => {
-    const move = innerWidth >= 900 && fine.matches && !reduced.matches;
+    const move = !reduced.matches;
     drifts.forEach((d) => {
       const list = $('ul', d);
       if (move && !d.classList.contains('is-moving')) {
@@ -358,6 +360,14 @@
       });
       b.addEventListener('pointerleave', () => { b.style.setProperty('--tx', '0px'); b.style.setProperty('--ty', '0px'); });
     });
+  }
+
+  // without a mouse, the card being read lights up
+  if (!fine.matches) {
+    const lit = new IntersectionObserver((entries) => {
+      entries.forEach((e) => e.target.classList.toggle('is-lit', e.isIntersecting));
+    }, { rootMargin: '-32% 0px -40% 0px' });
+    $$('.tile').forEach((t) => lit.observe(t));
   }
 
   /* ---------- pause all motion ---------- */
