@@ -8,6 +8,11 @@
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   let still = reduced.matches;
 
+  /* ---------- the download button for this device stands out ---------- */
+  const ua = navigator.userAgent;
+  const os = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : /Linux/i.test(ua) && !/iPhone|iPad/.test(ua) ? 'linux' : '';
+  if (os) $$(`.get-btn[data-os="${os}"], .dl-menu a[data-os="${os}"]`).forEach((a) => a.classList.add('is-yours'));
+
   /* ---------- navigation ---------- */
   const nav = $('.nav');
   const links = $('.nav-links');
@@ -27,6 +32,16 @@
     if (e.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') { closeMenu(); menu.focus(); }
   });
   nav?.addEventListener('focusin', () => nav.classList.remove('is-hidden'));
+  // the download menu closes on a choice, on Escape or on a click anywhere else; only one menu is open at a time
+  const dl = $('.dl');
+  document.addEventListener('click', (e) => {
+    if (dl?.open && (!dl.contains(e.target) || e.target.closest('.dl-menu a'))) dl.open = false;
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dl?.open) { dl.open = false; $('summary', dl).focus(); }
+  });
+  dl?.addEventListener('toggle', () => { if (dl.open) closeMenu(); });
+  menu?.addEventListener('click', () => { if (dl) dl.open = false; });
 
   /* ---------- reveal ---------- */
   const seen = new IntersectionObserver((entries) => {
@@ -45,7 +60,7 @@
       early.unobserve(e.target);
     });
   }, { rootMargin: '900px 0px' });
-  $$('.story, .wrapped, .screens').forEach((el) => early.observe(el));
+  $$('.story, .wrapped, .screens, .pair').forEach((el) => early.observe(el));
 
   /* ---------- the nav link of the section in view ---------- */
   const navFor = new Map($$('.nav-links a[href^="#"]').map((a) => [a.getAttribute('href').slice(1), a]));
@@ -58,7 +73,7 @@
   navFor.forEach((_, id) => { const s = document.getElementById(id); if (s) current.observe(s); });
 
   /* ---------- videos play only while on screen ---------- */
-  const videos = $$('video');
+  const videos = $$('video:not(#film-video)');
   const onScreen = new Set();
   const sync = (v) => {
     const shown = v.offsetParent !== null && (!v.closest('.story-stage') || v.classList.contains('on'));
@@ -72,6 +87,24 @@
     });
   }, { threshold: .2 });
   videos.forEach((v) => watch.observe(v));
+
+  /* ---------- the video: plays when asked, stops when scrolled away ---------- */
+  const film = $('#film-video');
+  if (film) {
+    const cover = $('.film-play');
+    film.controls = false;
+    const start = (at) => {
+      cover.hidden = true;
+      film.controls = true;
+      if (at !== undefined) film.currentTime = at;
+      film.play().catch(() => {});
+    };
+    cover.addEventListener('click', () => { start(); film.focus(); });
+    $$('.film-chapters button').forEach((b) => b.addEventListener('click', () => start(Number(b.dataset.at))));
+    $$('[data-film]').forEach((a) => a.addEventListener('click', () => start()));
+    film.addEventListener('ended', () => { film.controls = false; cover.hidden = false; film.load(); });
+    new IntersectionObserver((e) => { if (!e[0].isIntersecting) film.pause(); }, { threshold: .2 }).observe(film);
+  }
 
   /* ---------- scrubbed statement: words light up like sung lyrics ---------- */
   const scrub = $('.scrub');
@@ -143,6 +176,21 @@
     show(0);
   }
 
+  /* ---------- side by side: both screens change with the chapter ---------- */
+  const steps = $$('.pair-step');
+  if (steps.length) {
+    const layers = $$('.pair-stage [data-i]');
+    const pick = (i) => {
+      layers.forEach((l) => l.classList.toggle('on', +l.dataset.i === i));
+      steps.forEach((s, n) => s.classList.toggle('is-active', n === i));
+    };
+    const at = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) pick(steps.indexOf(e.target)); });
+    }, { rootMargin: '-48% 0px -48% 0px' });
+    steps.forEach((s) => at.observe(s));
+    pick(0);
+  }
+
   /* ---------- hero: waves and tilt ---------- */
   const hero = $('.hero');
   const stage = $('.stage');
@@ -191,7 +239,8 @@
     const max = root.scrollHeight - innerHeight;
     const bar = $('.progress');
     if (bar) bar.style.transform = `scaleX(${max > 0 ? clamp(y / max) : 0})`;
-    if (nav && menu?.getAttribute('aria-expanded') !== 'true') {
+    nav?.classList.toggle('is-scrolled', y > 8);
+    if (nav && menu?.getAttribute('aria-expanded') !== 'true' && !dl?.open) {
       if (y > 500 && y > last + 4) nav.classList.add('is-hidden');
       else if (y < last - 4 || y <= 500) nav.classList.remove('is-hidden');
     }
@@ -316,6 +365,9 @@
       const next = old.cloneNode();
       next.src = src.getAttribute('src');
       next.alt = src.alt;
+      next.width = src.getAttribute('width');
+      next.height = src.getAttribute('height');
+      next.classList.toggle('wide', +src.getAttribute('width') > +src.getAttribute('height'));
       old.replaceWith(next);
       caption.textContent = set[at].closest('li').querySelector('strong').textContent;
     };
